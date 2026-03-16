@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TwinSight — 디지털 트윈 위기 대응 시뮬레이션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Noto Sans KR', 'sans-serif'],
+            orbitron: ['Orbitron', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: #0a0e1a; overflow-x: hidden; }
+
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .glass {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .glass-strong {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .glow-cyan { box-shadow: 0 0 40px rgba(56,189,248,0.15), 0 0 80px rgba(56,189,248,0.05); }
+    .glow-green { box-shadow: 0 0 40px rgba(34,197,94,0.3), 0 0 80px rgba(34,197,94,0.1); }
+    .glow-red { box-shadow: 0 0 40px rgba(239,68,68,0.3); }
+
+    .text-glow { text-shadow: 0 0 20px rgba(56,189,248,0.5), 0 0 40px rgba(56,189,248,0.2); }
+    .text-glow-green { text-shadow: 0 0 30px rgba(34,197,94,0.8), 0 0 60px rgba(34,197,94,0.4), 0 0 90px rgba(34,197,94,0.2); }
+    .text-glow-red { text-shadow: 0 0 20px rgba(239,68,68,0.6), 0 0 40px rgba(239,68,68,0.3); }
+
+    .float-orb {
+      position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.3;
+      animation: orbFloat 8s ease-in-out infinite;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-30px) scale(1.1); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; } to { opacity: 1; }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(60px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 20px rgba(56,189,248,0.2); }
+      50% { box-shadow: 0 0 40px rgba(56,189,248,0.4), 0 0 80px rgba(56,189,248,0.1); }
+    }
+    @keyframes countUp {
+      from { opacity: 0; transform: scale(0.5) rotateX(90deg); }
+      to { opacity: 1; transform: scale(1) rotateX(0deg); }
+    }
+    @keyframes spin3d {
+      from { transform: perspective(600px) rotateY(0deg); }
+      to { transform: perspective(600px) rotateY(360deg); }
+    }
+
+    /* Camera Shake */
+    @keyframes cameraShake {
+      0%  { transform: translate(0,0) rotate(0deg); }
+      10% { transform: translate(-8px, -6px) rotate(-1deg); }
+      20% { transform: translate(8px, 4px) rotate(1deg); }
+      30% { transform: translate(-6px, 8px) rotate(0deg); }
+      40% { transform: translate(6px, -4px) rotate(1deg); }
+      50% { transform: translate(-4px, 6px) rotate(-1deg); }
+      60% { transform: translate(8px, -2px) rotate(0deg); }
+      70% { transform: translate(-8px, 4px) rotate(-1deg); }
+      80% { transform: translate(4px, -8px) rotate(1deg); }
+      90% { transform: translate(-2px, 6px) rotate(0deg); }
+      100%{ transform: translate(0,0) rotate(0deg); }
+    }
+
+    /* Glitch */
+    @keyframes glitch1 {
+      0%   { clip-path: inset(40% 0 61% 0); transform: translate(-4px, 2px); }
+      20%  { clip-path: inset(92% 0 1% 0);  transform: translate(4px, -1px); }
+      40%  { clip-path: inset(43% 0 1% 0);  transform: translate(-2px, 3px); }
+      60%  { clip-path: inset(25% 0 58% 0); transform: translate(5px, -2px); }
+      80%  { clip-path: inset(54% 0 7% 0);  transform: translate(-3px, 1px); }
+      100% { clip-path: inset(58% 0 43% 0); transform: translate(2px, -3px); }
+    }
+    @keyframes glitch2 {
+      0%   { clip-path: inset(65% 0 13% 0); transform: translate(3px, -1px); }
+      20%  { clip-path: inset(15% 0 60% 0); transform: translate(-5px, 2px); }
+      40%  { clip-path: inset(80% 0 5% 0);  transform: translate(2px, 3px); }
+      60%  { clip-path: inset(5% 0 70% 0);  transform: translate(-4px, -2px); }
+      80%  { clip-path: inset(35% 0 30% 0); transform: translate(6px, 1px); }
+      100% { clip-path: inset(70% 0 15% 0); transform: translate(-2px, -1px); }
+    }
+
+    .glitch-wrapper { position: relative; }
+    .glitch-wrapper .glitch-clone {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0;
+    }
+    .glitch-active .glitch-clone:nth-child(1) {
+      opacity: 0.8; color: #ff0040;
+      animation: glitch1 0.3s linear infinite;
+    }
+    .glitch-active .glitch-clone:nth-child(2) {
+      opacity: 0.8; color: #00ffff;
+      animation: glitch2 0.3s linear infinite reverse;
+    }
+
+    /* Red flash overlay */
+    .red-flash-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(ellipse at center, rgba(239,68,68,0.3) 0%, rgba(239,68,68,0) 70%);
+      pointer-events: none;
+      animation: redFlash 0.6s ease-out forwards;
+    }
+    @keyframes redFlash {
+      0%   { opacity: 1; }
+      50%  { opacity: 0.8; }
+      100% { opacity: 0; }
+    }
+
+    /* Combo popup */
+    @keyframes comboPop {
+      0%   { opacity: 0; transform: scale(0.3) translateY(20px); }
+      40%  { opacity: 1; transform: scale(1.3) translateY(-10px); }
+      70%  { transform: scale(0.95) translateY(0); }
+      100% { opacity: 0; transform: scale(0.8) translateY(-40px); }
+    }
+
+    /* System Clear hologram */
+    @keyframes hologramIn {
+      0%   { opacity: 0; transform: scale(0.5) rotateX(40deg); filter: blur(10px); }
+      50%  { opacity: 1; transform: scale(1.1) rotateX(-5deg); filter: blur(0); }
+      70%  { transform: scale(0.98) rotateX(0deg); }
+      100% { opacity: 0; transform: scale(1.05) rotateX(0deg) translateY(-30px); filter: blur(4px); }
+    }
+
+    /* Confetti particle */
+    @keyframes confettiFall {
+      0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.2); }
+    }
+
+    /* HP bar drain */
+    @keyframes hpDrain {
+      0%   { filter: brightness(1); }
+      30%  { filter: brightness(2); }
+      100% { filter: brightness(1); }
+    }
+
+    /* Typewriter cursor */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .typewriter-cursor {
+      display: inline-block; width: 2px; height: 1.1em;
+      background: rgba(56,189,248,0.8); margin-left: 2px;
+      animation: blink 0.7s step-end infinite; vertical-align: text-bottom;
+    }
+
+    /* Timer gauge glow pulse when low */
+    @keyframes gaugeUrgent {
+      0%, 100% { box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+      50% { box-shadow: 0 0 20px rgba(239,68,68,0.8); }
+    }
+
+    .animate-fadeInUp { animation: fadeInUp 0.8s ease-out forwards; }
+    .animate-fadeIn { animation: fadeIn 0.6s ease-out forwards; }
+    .animate-slideInRight { animation: slideInRight 0.6s ease-out forwards; }
+    .animate-scaleIn { animation: scaleIn 0.5s ease-out forwards; }
+    .animate-pulseGlow { animation: pulseGlow 2s ease-in-out infinite; }
+    .animate-countUp { animation: countUp 0.6s ease-out forwards; }
+    .animate-cameraShake { animation: cameraShake 0.5s ease-in-out; }
+
+    .card-3d { perspective: 1000px; }
+    .card-3d-inner { transition: transform 0.6s ease; }
+
+    .btn-cyber { position: relative; overflow: hidden; transition: all 0.3s ease; }
+    .btn-cyber::before {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+      transition: left 0.5s ease;
+    }
+    .btn-cyber:hover::before { left: 100%; }
+
+    .rank-bar { transition: width 1s ease-out; }
+    input:focus { outline: none; }
+    .timer-display { font-variant-numeric: tabular-nums; }
+
+    .leaderboard-row { transition: all 0.3s ease; }
+    .leaderboard-row:hover { background: rgba(255,255,255,0.08); transform: translateX(4px); }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+    ::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 3px; }
+
+    /* Neon badge for tier */
+    @keyframes neonPulse {
+      0%, 100% {
+        text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 40px currentColor, 0 0 80px currentColor;
+      }
+      50% {
+        text-shadow: 0 0 5px currentColor, 0 0 10px currentColor, 0 0 20px currentColor, 0 0 40px currentColor;
+      }
+    }
+
+    @keyframes tierReveal {
+      0%   { opacity: 0; transform: scale(0.3) rotateY(180deg); filter: blur(20px); }
+      60%  { opacity: 1; transform: scale(1.1) rotateY(-10deg); filter: blur(0); }
+      80%  { transform: scale(0.95) rotateY(5deg); }
+      100% { transform: scale(1) rotateY(0deg); }
+    }
+
+    @keyframes scanline {
+      0%   { transform: translateY(-100%); }
+      100% { transform: translateY(100vh); }
+    }
+  </style>
+</head>
+<body class="bg-grid min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    const QUIZ_DATA = [
+      {
+        id: 1, icon: "🏭", tag: "디지털 트윈",
+        question: "블로썸파크의 현실 공간과 설비를 가상 세계에 쌍둥이처럼 똑같이 구현하여, 실시간 데이터를 연동하고 시뮬레이션하는 이 기술은 '디지털 트윈'이다.",
+        answer: true,
+        explanation: "현실의 데이터를 바탕으로 가상에서 위기 상황을 미리 테스트해 볼 수 있는 핵심 기술입니다."
+      },
+      {
+        id: 2, icon: "⚖️", tag: "중대재해법",
+        question: "사업주나 경영책임자가 안전보건 확보 의무를 위반하여 현장에서 중대산업재해가 발생할 경우, 경영책임자도 처벌받을 수 있다.",
+        answer: true,
+        explanation: "중대재해처벌법에 따라 사전 예방과 안전 관리 시스템 구축이 매우 중요해졌습니다."
+      },
+      {
+        id: 3, icon: "🔥", tag: "위기 시뮬레이션",
+        question: "블로썸파크 연구동에 화재가 발생했을 때, 우리의 솔루션은 센서 알림만 줄 뿐 대피 경로나 확산 예측은 사람이 직접 계산해야 한다.",
+        answer: false,
+        explanation: "AI가 디지털 트윈 데이터를 분석하여 화재 확산 경로를 예측하고 최적의 대피로를 도출해 냅니다."
+      },
+      {
+        id: 4, icon: "🧪", tag: "LLM 자동 리포팅",
+        question: "유해 가스 누출 사고 발생 시, LLM은 설비 제어 및 대처 방안에 대한 여러 시나리오를 시뮬레이션하고, 사람에게 최적의 대안 리포트를 자동 생성하여 제공한다.",
+        answer: true,
+        explanation: "복잡한 변수가 얽힌 상황에서도 AI가 데이터를 종합하여 즉각적이고 정확한 의사결정을 지원합니다."
+      },
+      {
+        id: 5, icon: "🛡️", tag: "솔루션 도입 효과",
+        question: "이 솔루션을 도입하면, 위기 상황 발생 시 담당자가 직접 위험한 현장에 가지 않고도 3D 대시보드와 AI 리포트를 통해 즉각적이고 안전한 원격 대처가 가능해진다.",
+        answer: true,
+        explanation: "작업자의 안전을 최우선으로 확보하면서도 신속하게 사고 피해를 최소화할 수 있습니다."
+      }
+    ];
+
+    const QUESTION_TIME_LIMIT = 10000;
+    const HP_PER_WRONG = 20;
+
+    function formatTime(ms) {
+      const m = String(Math.floor(ms / 60000)).padStart(2, '0');
+      const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+      const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+      return `${m}:${s}:${cs}`;
+    }
+
+    function getTier(score, correctCount, elapsedMs) {
+      const avgTime = elapsedMs / 1000 / 5;
+      if (correctCount === 5 && avgTime < 5) return { title: "블로썸파크의 수호자, 마스터 관제사", icon: "🛡️", color: "from-amber-400 via-yellow-300 to-amber-500", textColor: "text-amber-300", tier: "MASTER" };
+      if (correctCount === 5) return { title: "블로썸파크의 수호자, 수석 관제사", icon: "⭐", color: "from-cyan-400 via-blue-400 to-purple-500", textColor: "text-cyan-300", tier: "EXPERT" };
+      if (correctCount >= 4) return { title: "숙련된 관제사", icon: "🎖️", color: "from-blue-400 to-cyan-500", textColor: "text-blue-300", tier: "SENIOR" };
+      if (correctCount >= 3) return { title: "우수 관제사", icon: "🔰", color: "from-green-400 to-emerald-500", textColor: "text-green-300", tier: "GOOD" };
+      if (correctCount >= 1) return { title: "위험천만! 재교육이 필요한 신입", icon: "⚠️", color: "from-orange-400 to-red-500", textColor: "text-orange-300", tier: "ROOKIE" };
+      return { title: "긴급 재배치 대상! 훈련소 입소 요망", icon: "🚨", color: "from-red-500 to-red-700", textColor: "text-red-400", tier: "FAIL" };
+    }
+
+    function FloatingOrbs() {
+      return (
+        <>
+          <div className="float-orb bg-cyan-500 w-64 h-64 -top-20 -left-20" style={{ animationDelay: '0s' }} />
+          <div className="float-orb bg-blue-600 w-96 h-96 top-1/3 -right-32" style={{ animationDelay: '3s' }} />
+          <div className="float-orb bg-purple-600 w-48 h-48 bottom-20 left-1/4" style={{ animationDelay: '5s' }} />
+        </>
+      );
+    }
+
+    function HexGrid() {
+      return (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-10">
+          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="hexagons" width="56" height="100" patternUnits="userSpaceOnUse" patternTransform="scale(2)">
+                <path d="M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100" fill="none" stroke="rgba(56,189,248,0.3)" strokeWidth="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#hexagons)" />
+          </svg>
+        </div>
+      );
+    }
+
+    /* ─── CONFETTI PARTICLES ─── */
+    function ConfettiExplosion() {
+      const particles = useMemo(() => {
+        const arr = [];
+        for (let i = 0; i < 40; i++) {
+          const angle = (Math.PI * 2 * i) / 40 + (Math.random() - 0.5);
+          const velocity = 120 + Math.random() * 200;
+          const dx = Math.cos(angle) * velocity;
+          const dy = Math.sin(angle) * velocity - 100;
+          const rot = Math.random() * 720 - 360;
+          const size = 6 + Math.random() * 10;
+          const hue = Math.random() > 0.5 ? (120 + Math.random() * 40) : (160 + Math.random() * 40);
+          const duration = 0.8 + Math.random() * 0.6;
+          const shape = Math.random() > 0.5 ? 'circle' : 'rect';
+          arr.push({ dx, dy, rot, size, hue, duration, shape, id: i });
+        }
+        return arr;
+      }, []);
+
+      return (
+        <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 10000 }}>
+          {particles.map(p => (
+            <div
+              key={p.id}
+              style={{
+                position: 'absolute',
+                left: '50%', top: '50%',
+                width: p.shape === 'circle' ? p.size : p.size * 0.6,
+                height: p.size,
+                borderRadius: p.shape === 'circle' ? '50%' : '2px',
+                background: `hsl(${p.hue}, 100%, 65%)`,
+                boxShadow: `0 0 8px hsl(${p.hue}, 100%, 65%)`,
+                '--dx': `${p.dx}px`, '--dy': `${p.dy}px`, '--rot': `${p.rot}deg`,
+                animation: `confettiFall ${p.duration}s ease-out forwards`,
+              }}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    /* ─── SYSTEM CLEAR HOLOGRAM ─── */
+    function SystemClearOverlay() {
+      return (
+        <div className="fixed inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 9998 }}>
+          <div style={{
+            animation: 'hologramIn 1.8s ease-out forwards',
+            perspective: '600px',
+          }}>
+            <div className="font-orbitron text-5xl sm:text-7xl font-black text-green-400 text-glow-green tracking-wider"
+                 style={{ textShadow: '0 0 30px rgba(34,197,94,0.8), 0 0 60px rgba(34,197,94,0.5), 0 0 100px rgba(34,197,94,0.3)' }}>
+              SYSTEM CLEAR
+            </div>
+            <div className="text-center text-green-300/60 font-orbitron text-sm mt-2 tracking-[0.5em]">
+              THREAT NEUTRALIZED
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── COMBO POPUP ─── */
+    function ComboPopup({ combo }) {
+      if (combo < 2) return null;
+      return (
+        <div className="fixed inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 9997 }}>
+          <div style={{ animation: 'comboPop 1.2s ease-out forwards' }}>
+            <div className="font-orbitron text-6xl sm:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500"
+                 style={{ textShadow: 'none', WebkitTextStroke: '1px rgba(56,189,248,0.3)' }}>
+              {combo} COMBO!
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── INTRO PAGE ─── */
+    function IntroPage({ onStart }) {
+      const [company, setCompany] = useState('');
+      const [nickname, setNickname] = useState('');
+      const [isHovered, setIsHovered] = useState(false);
+      const [typedText, setTypedText] = useState('');
+      const [typingDone, setTypingDone] = useState(false);
+      const [showForm, setShowForm] = useState(false);
+
+      const fullText = "블로썸파크 디지털 트윈 관제 시스템에 접속합니다...";
+
+      useEffect(() => {
+        let i = 0;
+        const interval = setInterval(() => {
+          if (i < fullText.length) {
+            setTypedText(fullText.slice(0, i + 1));
+            i++;
+          } else {
+            clearInterval(interval);
+            setTypingDone(true);
+            setTimeout(() => setShowForm(true), 600);
+          }
+        }, 60);
+        return () => clearInterval(interval);
+      }, []);
+
+      const canStart = company.trim() && nickname.trim();
+      const handleStart = () => { if (canStart) onStart(company.trim(), nickname.trim()); };
+
+      return (
+        <div className="relative min-h-screen flex items-center justify-center px-4 py-12">
+          <FloatingOrbs />
+          <HexGrid />
+
+          {/* Scanline overlay */}
+          <div className="fixed inset-0 pointer-events-none opacity-[0.03]" style={{ zIndex: 1 }}>
+            <div style={{
+              width: '100%', height: '4px',
+              background: 'rgba(56,189,248,0.5)',
+              animation: 'scanline 4s linear infinite',
+            }} />
+          </div>
+
+          <div className="relative z-10 w-full max-w-lg">
+            {/* Logo */}
+            <div className="text-center mb-6 animate-fadeInUp">
+              <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl glass glow-cyan mb-6"
+                   style={{ animation: 'scaleIn 0.6s ease-out, pulseGlow 3s ease-in-out infinite' }}>
+                <span className="text-4xl" style={{ animation: 'spin3d 6s linear infinite', display: 'inline-block' }}>🏗️</span>
+              </div>
+              <h1 className="font-orbitron text-3xl sm:text-4xl font-black text-white tracking-wider text-glow mb-3">
+                TWINSIGHT
+              </h1>
+              <div className="flex items-center justify-center gap-2 mb-4">
+                <div className="h-px w-12 bg-gradient-to-r from-transparent to-cyan-400/50" />
+                <span className="text-cyan-400 text-xs font-medium tracking-[0.3em] uppercase">Digital Twin Crisis Simulation</span>
+                <div className="h-px w-12 bg-gradient-to-l from-transparent to-cyan-400/50" />
+              </div>
+            </div>
+
+            {/* Typewriter */}
+            <div className="text-center mb-8 min-h-[3rem]">
+              <p className="text-cyan-300/80 text-sm sm:text-base font-medium tracking-wide">
+                {typedText}
+                {!typingDone && <span className="typewriter-cursor" />}
+              </p>
+              {typingDone && (
+                <p className="text-green-400/70 text-xs mt-2 animate-fadeIn tracking-wider font-orbitron">
+                  ● CONNECTION ESTABLISHED
+                </p>
+              )}
+            </div>
+
+            {/* Form Card */}
+            {showForm && (
+              <div className="glass-strong rounded-3xl p-8 glow-cyan animate-fadeInUp">
+                <div className="mb-5">
+                  <p className="text-slate-400 text-xs mb-1 font-medium">
+                    <span className="text-cyan-400 font-orbitron mr-1">▸</span>
+                    신임 관제사 인증 정보를 입력하세요
+                  </p>
+                </div>
+                <div className="space-y-5">
+                  <div>
+                    <label className="block text-slate-400 text-xs font-medium mb-2 tracking-wider uppercase">소속 계열사</label>
+                    <input type="text" value={company} onChange={(e) => setCompany(e.target.value)}
+                      placeholder="예: CJ제일제당"
+                      className="w-full px-5 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:border-cyan-400/50 transition-all duration-300 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 text-xs font-medium mb-2 tracking-wider uppercase">관제사 코드명</label>
+                    <input type="text" value={nickname} onChange={(e) => setNickname(e.target.value)}
+                      placeholder="퀴즈에 사용할 닉네임"
+                      className="w-full px-5 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder-slate-500 focus:border-cyan-400/50 transition-all duration-300 text-sm"
+                      onKeyDown={(e) => e.key === 'Enter' && handleStart()} />
+                  </div>
+                </div>
+
+                <button onClick={handleStart} disabled={!canStart}
+                  onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}
+                  className={`btn-cyber w-full mt-8 py-4 rounded-xl font-bold text-sm tracking-wider uppercase transition-all duration-300 ${
+                    canStart
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-400 hover:to-blue-500 hover:shadow-lg hover:shadow-cyan-500/25 hover:-translate-y-0.5 active:translate-y-0'
+                      : 'bg-white/5 text-slate-600 cursor-not-allowed'
+                  }`}>
+                  <span className="flex items-center justify-center gap-2">
+                    <span>관제 시뮬레이션 시작</span>
+                    <svg className={`w-4 h-4 transition-transform duration-300 ${isHovered && canStart ? 'translate-x-1' : ''}`}
+                         fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Bottom Stats */}
+            {showForm && (
+              <div className="flex items-center justify-center gap-6 mt-8 animate-fadeIn" style={{ animationDelay: '0.3s' }}>
+                {[
+                  { label: '시나리오', value: '5' },
+                  { label: '제한시간', value: '10s' },
+                  { label: '랭킹', value: 'TOP 10' },
+                ].map((stat, i) => (
+                  <div key={i} className="text-center">
+                    <div className="text-cyan-400 font-orbitron font-bold text-sm">{stat.value}</div>
+                    <div className="text-slate-500 text-xs mt-0.5">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── QUIZ PAGE ─── */
+    function QuizPage({ company, nickname, onFinish }) {
+      const [currentQ, setCurrentQ] = useState(0);
+      const [answers, setAnswers] = useState([]);
+      const [elapsed, setElapsed] = useState(0);
+      const [feedback, setFeedback] = useState(null);
+      const [showExplanation, setShowExplanation] = useState(false);
+      const [combo, setCombo] = useState(0);
+      const [showCombo, setShowCombo] = useState(false);
+      const [showConfetti, setShowConfetti] = useState(false);
+      const [showSystemClear, setShowSystemClear] = useState(false);
+      const [showRedFlash, setShowRedFlash] = useState(false);
+      const [shaking, setShaking] = useState(false);
+      const [glitchActive, setGlitchActive] = useState(false);
+      const [hp, setHp] = useState(100);
+      const [hpAnimating, setHpAnimating] = useState(false);
+      const [totalScore, setTotalScore] = useState(0);
+      const [bonusPoints, setBonusPoints] = useState(null);
+      const [questionTimeLeft, setQuestionTimeLeft] = useState(QUESTION_TIME_LIMIT);
+      const [questionActive, setQuestionActive] = useState(true);
+
+      const timerRef = useRef(null);
+      const qTimerRef = useRef(null);
+      const startTimeRef = useRef(Date.now());
+      const qStartRef = useRef(Date.now());
+
+      useEffect(() => {
+        startTimeRef.current = Date.now();
+        timerRef.current = setInterval(() => {
+          setElapsed(Date.now() - startTimeRef.current);
+        }, 30);
+        return () => clearInterval(timerRef.current);
+      }, []);
+
+      useEffect(() => {
+        qStartRef.current = Date.now();
+        setQuestionTimeLeft(QUESTION_TIME_LIMIT);
+        setQuestionActive(true);
+
+        qTimerRef.current = setInterval(() => {
+          const left = QUESTION_TIME_LIMIT - (Date.now() - qStartRef.current);
+          if (left <= 0) {
+            setQuestionTimeLeft(0);
+            clearInterval(qTimerRef.current);
+            handleTimeUp();
+          } else {
+            setQuestionTimeLeft(left);
+          }
+        }, 50);
+
+        return () => clearInterval(qTimerRef.current);
+      }, [currentQ]);
+
+      const handleTimeUp = () => {
+        if (!questionActive) return;
+        setQuestionActive(false);
+        setFeedback(false);
+        setShowExplanation(true);
+        setCombo(0);
+
+        setHp(prev => Math.max(0, prev - HP_PER_WRONG));
+        setHpAnimating(true);
+        setTimeout(() => setHpAnimating(false), 600);
+
+        setShowRedFlash(true);
+        setShaking(true);
+        setGlitchActive(true);
+        setTimeout(() => { setShowRedFlash(false); setShaking(false); setGlitchActive(false); }, 600);
+
+        const newAnswers = [...answers, { questionId: QUIZ_DATA[currentQ].id, correct: false, score: 0 }];
+        setAnswers(newAnswers);
+        advanceQuestion(newAnswers);
+      };
+
+      const advanceQuestion = (newAnswers) => {
+        setTimeout(() => {
+          if (currentQ < QUIZ_DATA.length - 1) {
+            setCurrentQ(prev => prev + 1);
+            setFeedback(null);
+            setShowExplanation(false);
+            setBonusPoints(null);
+          } else {
+            clearInterval(timerRef.current);
+            clearInterval(qTimerRef.current);
+            const finalTime = Date.now() - startTimeRef.current;
+            const correctCount = newAnswers.filter(a => a.correct).length;
+            const finalScore = newAnswers.reduce((sum, a) => sum + a.score, 0);
+            onFinish(correctCount, finalTime, finalScore);
+          }
+        }, 2800);
+      };
+
+      const handleAnswer = useCallback((userAnswer) => {
+        if (feedback !== null || !questionActive) return;
+        setQuestionActive(false);
+        clearInterval(qTimerRef.current);
+
+        const quiz = QUIZ_DATA[currentQ];
+        const isCorrect = userAnswer === quiz.answer;
+        setFeedback(isCorrect);
+        setShowExplanation(true);
+
+        if (isCorrect) {
+          const timeRemaining = Math.max(0, questionTimeLeft);
+          const timeBonus = Math.round((timeRemaining / QUESTION_TIME_LIMIT) * 100);
+          const baseScore = 100;
+          const newCombo = combo + 1;
+          const comboMultiplier = Math.min(newCombo, 5);
+          const questionScore = (baseScore + timeBonus) * comboMultiplier;
+
+          setCombo(newCombo);
+          setTotalScore(prev => prev + questionScore);
+          setBonusPoints(questionScore);
+
+          setShowConfetti(true);
+          setShowSystemClear(true);
+          setTimeout(() => setShowConfetti(false), 1500);
+          setTimeout(() => setShowSystemClear(false), 2000);
+
+          if (newCombo >= 2) {
+            setShowCombo(true);
+            setTimeout(() => setShowCombo(false), 1200);
+          }
+
+          const newAnswers = [...answers, { questionId: quiz.id, correct: true, score: questionScore }];
+          setAnswers(newAnswers);
+          advanceQuestion(newAnswers);
+        } else {
+          setCombo(0);
+          setHp(prev => Math.max(0, prev - HP_PER_WRONG));
+          setHpAnimating(true);
+          setTimeout(() => setHpAnimating(false), 600);
+
+          setShowRedFlash(true);
+          setShaking(true);
+          setGlitchActive(true);
+          setTimeout(() => { setShowRedFlash(false); setShaking(false); setGlitchActive(false); }, 600);
+
+          const newAnswers = [...answers, { questionId: quiz.id, correct: false, score: 0 }];
+          setAnswers(newAnswers);
+          advanceQuestion(newAnswers);
+        }
+      }, [feedback, currentQ, answers, combo, questionTimeLeft, questionActive]);
+
+      const quiz = QUIZ_DATA[currentQ];
+      const progress = ((currentQ) / QUIZ_DATA.length) * 100;
+      const gaugePercent = (questionTimeLeft / QUESTION_TIME_LIMIT) * 100;
+      const gaugeUrgent = gaugePercent < 30;
+      const gaugeColor = gaugePercent > 50 ? 'from-cyan-400 to-blue-500'
+                       : gaugePercent > 25 ? 'from-yellow-400 to-orange-500'
+                       : 'from-red-500 to-red-600';
+      const hpColor = hp > 60 ? 'from-green-400 to-emerald-500'
+                    : hp > 30 ? 'from-yellow-400 to-orange-500'
+                    : 'from-red-500 to-red-600';
+
+      return (
+        <div className={`relative min-h-screen flex flex-col ${shaking ? 'animate-cameraShake' : ''}`}>
+          <FloatingOrbs />
+          {showRedFlash && <div className="red-flash-overlay" />}
+          {showConfetti && <ConfettiExplosion />}
+          {showSystemClear && <SystemClearOverlay />}
+          {showCombo && <ComboPopup combo={combo} />}
+
+          {/* Top Bar */}
+          <div className="relative z-10 glass border-b border-white/5">
+            <div className="max-w-3xl mx-auto px-4 py-2.5">
+              {/* Row 1: Logo / Info / Timer */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-3">
+                  <div className={`glitch-wrapper ${glitchActive ? 'glitch-active' : ''}`}>
+                    <span className="font-orbitron text-cyan-400 text-sm font-bold">TWINSIGHT</span>
+                    <span className="glitch-clone font-orbitron text-sm font-bold">TWINSIGHT</span>
+                    <span className="glitch-clone font-orbitron text-sm font-bold">TWINSIGHT</span>
+                  </div>
+                  <span className="text-slate-600 text-xs hidden sm:inline">|</span>
+                  <span className="text-slate-400 text-xs hidden sm:inline">{company} · {nickname}</span>
+                </div>
+                <div className="flex items-center gap-4">
+                  {/* Score */}
+                  <div className="text-right hidden sm:block">
+                    <div className="text-[10px] text-slate-500 font-orbitron tracking-wider">SCORE</div>
+                    <div className="font-orbitron text-cyan-300 font-bold text-sm">{totalScore.toLocaleString()}</div>
+                  </div>
+                  <div className="font-orbitron text-cyan-300 text-lg font-bold timer-display animate-pulseGlow rounded-lg px-3 py-1">
+                    {formatTime(elapsed)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: HP Bar */}
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-[10px] font-orbitron text-slate-400 tracking-wider whitespace-nowrap w-24 sm:w-auto">SYSTEM HP</span>
+                <div className="flex-1 h-2.5 bg-white/5 rounded-full overflow-hidden relative">
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${hpColor} transition-all duration-500 ease-out`}
+                    style={{
+                      width: `${hp}%`,
+                      animation: hpAnimating ? 'hpDrain 0.5s ease-out' : 'none',
+                    }}
+                  />
+                </div>
+                <span className={`font-orbitron text-xs font-bold w-10 text-right ${hp > 60 ? 'text-green-400' : hp > 30 ? 'text-yellow-400' : 'text-red-400'}`}>
+                  {hp}%
+                </span>
+              </div>
+
+              {/* Row 3: Question Timer Gauge */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-orbitron text-slate-400 tracking-wider whitespace-nowrap w-24 sm:w-auto">TIME</span>
+                <div className={`flex-1 h-2 bg-white/5 rounded-full overflow-hidden ${gaugeUrgent ? '' : ''}`}
+                     style={gaugeUrgent ? { animation: 'gaugeUrgent 0.5s ease-in-out infinite' } : {}}>
+                  <div
+                    className={`h-full rounded-full bg-gradient-to-r ${gaugeColor} transition-all duration-100 ease-linear`}
+                    style={{ width: `${gaugePercent}%` }}
+                  />
+                </div>
+                <span className={`font-orbitron text-xs font-bold w-10 text-right ${gaugeUrgent ? 'text-red-400' : 'text-slate-400'}`}>
+                  {Math.ceil(questionTimeLeft / 1000)}s
+                </span>
+              </div>
+            </div>
+
+            {/* Progress dots */}
+            <div className="h-0.5 bg-white/5">
+              <div className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-500 ease-out" style={{ width: `${progress}%` }} />
+            </div>
+          </div>
+
+          {/* Quiz Content */}
+          <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-6">
+            <div className="w-full max-w-2xl" key={currentQ}>
+              {/* Question dots */}
+              <div className="flex items-center gap-3 mb-5 animate-fadeIn">
+                <div className="flex gap-1.5">
+                  {QUIZ_DATA.map((_, i) => (
+                    <div key={i} className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                      i < currentQ
+                        ? answers[i]?.correct ? 'bg-green-400 shadow-lg shadow-green-400/50' : 'bg-red-400 shadow-lg shadow-red-400/50'
+                        : i === currentQ ? 'bg-cyan-400 scale-125 shadow-lg shadow-cyan-400/50'
+                        : 'bg-white/10'
+                    }`} />
+                  ))}
+                </div>
+                <span className="text-slate-500 text-xs font-medium">
+                  시나리오 {currentQ + 1} / {QUIZ_DATA.length}
+                </span>
+                {combo >= 2 && feedback === null && (
+                  <span className="ml-auto px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-[10px] font-orbitron font-bold">
+                    {combo}x COMBO
+                  </span>
+                )}
+              </div>
+
+              {/* Score popup */}
+              {bonusPoints !== null && feedback === true && (
+                <div className="text-center mb-3 animate-fadeIn">
+                  <span className="inline-block px-4 py-1.5 rounded-full bg-green-500/10 border border-green-400/20 text-green-400 font-orbitron font-bold text-sm">
+                    +{bonusPoints} pts
+                  </span>
+                </div>
+              )}
+
+              {/* Question Card */}
+              <div className={`card-3d animate-slideInRight ${glitchActive ? 'glitch-wrapper glitch-active' : ''}`}>
+                <div className="card-3d-inner glass-strong rounded-3xl p-6 sm:p-8 glow-cyan">
+                  {/* Tag & Icon */}
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/20 flex items-center justify-center">
+                      <span className="text-3xl">{quiz.icon}</span>
+                    </div>
+                    <div>
+                      <span className="inline-block px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/20 text-cyan-400 text-xs font-medium tracking-wider">
+                        {quiz.tag}
+                      </span>
+                      <div className="text-slate-500 text-xs mt-1 font-orbitron">SCENARIO {quiz.id}</div>
+                    </div>
+                  </div>
+
+                  {/* Question Text */}
+                  <p className="text-white text-base sm:text-lg leading-relaxed font-medium mb-8">
+                    {quiz.question}
+                  </p>
+
+                  {/* Explanation */}
+                  {showExplanation && (
+                    <div className={`mb-6 p-4 rounded-xl border animate-scaleIn ${
+                      feedback ? 'bg-green-500/5 border-green-500/20' : 'bg-red-500/5 border-red-500/20'
+                    }`}>
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-lg">{feedback ? '✅' : '❌'}</span>
+                        <span className={`font-bold text-sm ${feedback ? 'text-green-400' : 'text-red-400'}`}>
+                          {feedback ? '위기 상황 제압 성공!' : questionTimeLeft <= 0 ? '시간 초과!' : '판단 오류 발생!'}
+                        </span>
+                        <span className="text-slate-500 text-xs ml-auto">정답: {quiz.answer ? 'O' : 'X'}</span>
+                      </div>
+                      <p className="text-slate-400 text-sm leading-relaxed">{quiz.explanation}</p>
+                    </div>
+                  )}
+
+                  {/* O / X Buttons */}
+                  <div className="grid grid-cols-2 gap-4">
+                    {[true, false].map((val) => (
+                      <button
+                        key={val ? 'O' : 'X'}
+                        onClick={() => handleAnswer(val)}
+                        disabled={feedback !== null}
+                        className={`group relative py-5 rounded-2xl font-black text-2xl transition-all duration-300 ${
+                          feedback !== null
+                            ? (feedback && quiz.answer === val)
+                              ? 'bg-green-500/20 border-2 border-green-500/50 text-green-400 glow-green'
+                              : (!feedback && quiz.answer !== val && (val === (quiz.answer ? false : true)))
+                                ? 'bg-red-500/20 border-2 border-red-500/50 text-red-400 glow-red'
+                                : quiz.answer === val
+                                  ? 'bg-green-500/10 border-2 border-green-500/30 text-green-400/60'
+                                  : 'bg-white/3 border-2 border-white/5 text-slate-600'
+                            : 'bg-white/5 border-2 border-white/10 text-white hover:bg-cyan-500/10 hover:border-cyan-400/30 hover:text-cyan-300 hover:-translate-y-1 active:translate-y-0'
+                        }`}
+                      >
+                        <span className="font-orbitron">{val ? 'O' : 'X'}</span>
+                        {feedback === null && (
+                          <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                               style={{ boxShadow: '0 0 30px rgba(56,189,248,0.15)' }} />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {glitchActive && (
+                  <>
+                    <div className="glitch-clone rounded-3xl p-6 sm:p-8" style={{ background: 'transparent' }} />
+                    <div className="glitch-clone rounded-3xl p-6 sm:p-8" style={{ background: 'transparent' }} />
+                  </>
+                )}
+              </div>
+
+              {/* Mobile score */}
+              <div className="sm:hidden flex items-center justify-center gap-4 mt-4 animate-fadeIn">
+                <div className="text-center">
+                  <div className="text-[10px] text-slate-500 font-orbitron">SCORE</div>
+                  <div className="font-orbitron text-cyan-300 font-bold text-sm">{totalScore.toLocaleString()}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── RESULT PAGE ─── */
+    function ResultPage({ company, nickname, correctCount, elapsedMs, totalScore, onRestart }) {
+      const [rankings, setRankings] = useState([]);
+      const [myRank, setMyRank] = useState(0);
+      const [showBoard, setShowBoard] = useState(false);
+      const [showTier, setShowTier] = useState(false);
+
+      const tier = getTier(totalScore, correctCount, elapsedMs);
+
+      useEffect(() => {
+        setTimeout(() => setShowTier(true), 400);
+
+        const entry = { company, nickname, correctCount, elapsedMs, totalScore, timestamp: Date.now() };
+        let stored = [];
+        try { stored = JSON.parse(localStorage.getItem('twinsight_rankings') || '[]'); } catch {}
+        stored.push(entry);
+        stored.sort((a, b) => {
+          if ((b.totalScore || 0) !== (a.totalScore || 0)) return (b.totalScore || 0) - (a.totalScore || 0);
+          if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+          return a.elapsedMs - b.elapsedMs;
+        });
+        const top = stored.slice(0, 50);
+        localStorage.setItem('twinsight_rankings', JSON.stringify(top));
+        const rank = top.findIndex(r => r.timestamp === entry.timestamp && r.nickname === entry.nickname) + 1;
+        setRankings(top.slice(0, 10));
+        setMyRank(rank);
+        setTimeout(() => setShowBoard(true), 1200);
+      }, []);
+
+      const rankMedal = (i) => ['🥇','🥈','🥉'][i] || `${i + 1}`;
+
+      return (
+        <div className="relative min-h-screen flex items-center justify-center px-4 py-12">
+          <FloatingOrbs />
+          <HexGrid />
+
+          <div className="relative z-10 w-full max-w-2xl">
+            {/* Tier Badge */}
+            {showTier && (
+              <div className="text-center mb-8" style={{ animation: 'tierReveal 1s ease-out forwards', perspective: '800px' }}>
+                <div className={`inline-block p-6 sm:p-8 rounded-3xl glass-strong border border-white/10`}
+                     style={{ boxShadow: `0 0 60px rgba(56,189,248,0.15)` }}>
+                  <div className="text-5xl sm:text-6xl mb-3">{tier.icon}</div>
+                  <div className={`font-orbitron text-xs tracking-[0.4em] uppercase mb-2 ${tier.textColor}`}>
+                    {tier.tier} TIER
+                  </div>
+                  <h2 className={`text-xl sm:text-2xl font-black ${tier.textColor}`}
+                      style={{ animation: 'neonPulse 2s ease-in-out infinite' }}>
+                    {tier.title}
+                  </h2>
+                </div>
+              </div>
+            )}
+
+            {/* Result Card */}
+            <div className="glass-strong rounded-3xl p-8 glow-cyan mb-8 animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
+              <div className="text-center mb-6">
+                <h2 className="font-orbitron text-xl font-bold text-white text-glow">SIMULATION COMPLETE</h2>
+                <p className="text-slate-400 text-xs mt-1">위기 대응 시뮬레이션 종료</p>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                {[
+                  { label: '프로필', main: nickname, sub: company },
+                  { label: '정답', main: `${correctCount}/${QUIZ_DATA.length}`, sub: null },
+                  { label: '총점', main: totalScore.toLocaleString(), sub: 'pts' },
+                  { label: '소요 시간', main: formatTime(elapsedMs), sub: null },
+                ].map((stat, i) => (
+                  <div key={i} className="glass rounded-2xl p-3.5 text-center animate-countUp" style={{ animationDelay: `${0.4 + i * 0.15}s` }}>
+                    <div className="text-cyan-400 text-[10px] font-medium mb-1.5 tracking-wider uppercase font-orbitron">{stat.label}</div>
+                    <div className="font-orbitron text-white font-bold text-sm truncate">{stat.main}</div>
+                    {stat.sub && <div className="text-slate-500 text-xs mt-0.5 truncate">{stat.sub}</div>}
+                  </div>
+                ))}
+              </div>
+
+              {/* Rank */}
+              {myRank > 0 && (
+                <div className="text-center mb-5 animate-scaleIn" style={{ animationDelay: '1s' }}>
+                  <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-cyan-500/10 to-blue-600/10 border border-cyan-400/20">
+                    <span className="text-cyan-400 text-sm font-medium">현재 순위</span>
+                    <span className="font-orbitron text-white font-black text-xl">{myRank}</span>
+                    <span className="text-slate-500 text-xs">위</span>
+                  </div>
+                </div>
+              )}
+
+              <button onClick={onRestart}
+                className="btn-cyber w-full py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-sm tracking-wider uppercase hover:from-cyan-400 hover:to-blue-500 hover:shadow-lg hover:shadow-cyan-500/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300">
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  다시 도전하기
+                </span>
+              </button>
+            </div>
+
+            {/* Leaderboard */}
+            {showBoard && (
+              <div className="glass-strong rounded-3xl p-6 sm:p-8 animate-fadeInUp">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 border border-amber-400/20 flex items-center justify-center">
+                    <span className="text-xl">🏅</span>
+                  </div>
+                  <div>
+                    <h3 className="font-orbitron text-lg font-bold text-white">LEADERBOARD</h3>
+                    <p className="text-slate-500 text-xs">TOP 10 관제사 랭킹</p>
+                  </div>
+                </div>
+
+                {rankings.length === 0 ? (
+                  <p className="text-slate-500 text-center py-8 text-sm">아직 기록이 없습니다.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {/* Header */}
+                    <div className="flex items-center gap-3 sm:gap-4 px-4 py-1 text-[10px] font-orbitron text-slate-500 tracking-wider">
+                      <div className="w-8 text-center">#</div>
+                      <div className="flex-1">OPERATOR</div>
+                      <div className="w-16 text-right">SCORE</div>
+                      <div className="w-16 text-right hidden sm:block">TIME</div>
+                    </div>
+                    {rankings.map((r, i) => {
+                      const isMe = r.timestamp === rankings[myRank - 1]?.timestamp && r.nickname === nickname && r.company === company;
+                      const barWidth = (r.correctCount / 5) * 100;
+                      return (
+                        <div key={i}
+                          className={`leaderboard-row flex items-center gap-3 sm:gap-4 px-4 py-3 rounded-xl transition-all duration-300 animate-fadeIn ${
+                            isMe ? 'glass border border-cyan-400/20 glow-cyan' : 'hover:bg-white/3'
+                          }`}
+                          style={{ animationDelay: `${i * 0.08}s` }}>
+                          <div className={`w-8 text-center font-orbitron font-bold text-sm flex-shrink-0 ${i < 3 ? 'text-xl' : 'text-slate-500'}`}>
+                            {rankMedal(i)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className={`font-bold text-sm truncate ${isMe ? 'text-cyan-300' : 'text-white'}`}>{r.nickname}</span>
+                              {isMe && <span className="px-1.5 py-0.5 rounded text-[10px] bg-cyan-400/20 text-cyan-400 font-medium flex-shrink-0">YOU</span>}
+                            </div>
+                            <div className="text-slate-500 text-xs truncate">{r.company}</div>
+                            <div className="mt-1.5 h-1 bg-white/5 rounded-full overflow-hidden">
+                              <div className="rank-bar h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"
+                                   style={{ width: `${barWidth}%`, transitionDelay: `${i * 0.1}s` }} />
+                            </div>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <div className={`font-orbitron font-bold text-sm ${isMe ? 'text-cyan-300' : 'text-white'}`}>
+                              {(r.totalScore || 0).toLocaleString()}
+                            </div>
+                            <div className="text-slate-500 text-xs">
+                              {r.correctCount}/5
+                            </div>
+                            <div className="text-slate-500 text-[10px] font-orbitron timer-display sm:hidden">
+                              {formatTime(r.elapsedMs)}
+                            </div>
+                          </div>
+                          <div className="w-16 text-right flex-shrink-0 hidden sm:block">
+                            <div className="text-slate-400 text-xs font-orbitron timer-display">{formatTime(r.elapsedMs)}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ─── APP ─── */
+    function App() {
+      const [page, setPage] = useState('intro');
+      const [company, setCompany] = useState('');
+      const [nickname, setNickname] = useState('');
+      const [correctCount, setCorrectCount] = useState(0);
+      const [elapsedMs, setElapsedMs] = useState(0);
+      const [totalScore, setTotalScore] = useState(0);
+
+      const handleStart = (comp, nick) => { setCompany(comp); setNickname(nick); setPage('quiz'); };
+      const handleFinish = (correct, time, score) => {
+        setCorrectCount(correct);
+        setElapsedMs(time);
+        setTotalScore(score);
+        setPage('result');
+      };
+      const handleRestart = () => { setPage('intro'); setCorrectCount(0); setElapsedMs(0); setTotalScore(0); };
+
+      return (
+        <>
+          {page === 'intro' && <IntroPage onStart={handleStart} />}
+          {page === 'quiz' && <QuizPage company={company} nickname={nickname} onFinish={handleFinish} />}
+          {page === 'result' && (
+            <ResultPage company={company} nickname={nickname} correctCount={correctCount}
+              elapsedMs={elapsedMs} totalScore={totalScore} onRestart={handleRestart} />
+          )}
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
